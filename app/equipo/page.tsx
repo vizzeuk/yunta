@@ -181,19 +181,19 @@ export default function MiEquipo() {
                           {m.perfil.nombre.slice(0, 1).toUpperCase()}
                         </span>
                         <div className="min-w-0 flex-1">
-                          <p className="truncate font-display text-[18px] font-black tracking-tight">
-                            {m.perfil.nombre}
-                            {esYo && <span className="ml-1.5 font-sans text-[12px] font-semibold text-gris-600">({t.equipo.tu})</span>}
+                          <p className="flex items-center gap-2">
+                            <span className="truncate font-display text-[18px] font-black tracking-tight">{m.perfil.nombre}</span>
+                            {esYo && <span className="font-sans text-[12px] font-semibold text-gris-600">({t.equipo.tu})</span>}
+                            {m.perfil.es_respaldo && (
+                              <span className="shrink-0 rounded-md bg-gris-100 px-1.5 py-0.5 font-mono text-[10px] text-gris-600">
+                                {t.comun.ejemplo}
+                              </span>
+                            )}
                           </p>
                           <p className="text-[13px] text-gris-600">
                             {t.rol[m.perfil.rol]} · {t.ded[m.perfil.dedicacion]}
                           </p>
                         </div>
-                        {m.perfil.es_respaldo && (
-                          <span className="shrink-0 self-start rounded-lg bg-gris-100 px-2 py-1 font-mono text-[10.5px] text-gris-600">
-                            {t.comun.ejemplo}
-                          </span>
-                        )}
                       </div>
                       {!esYo && (link || m.privado?.contacto) && (
                         <div className="mt-3 flex flex-wrap gap-2">
@@ -211,7 +211,7 @@ export default function MiEquipo() {
                           {m.privado?.contacto && (
                             <span className="flex max-w-full items-center gap-1.5 rounded-xl bg-gris-100 px-2.5 py-1.5 text-[13px] font-semibold">
                               <MessageCircle className="size-3.5 shrink-0 text-gris-700" strokeWidth={2.4} />
-                              <span className="break-all">{m.privado.contacto}</span>
+                              <span className="[overflow-wrap:anywhere]">{m.privado.contacto}</span>
                             </span>
                           )}
                         </div>

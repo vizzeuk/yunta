@@ -30,21 +30,24 @@ export function FichaFounder({ perfil, ficha, t, revelar = false, extra, compact
         <span className={`grid size-14 shrink-0 place-items-center rounded-2xl font-display text-[24px] font-black ${AVATAR[perfil.rol]}`}>
           {perfil.nombre.slice(0, 1).toUpperCase()}
         </span>
-        <div className="min-w-0">
-          <h3 className="truncate font-display text-[24px] font-black leading-tight tracking-tight">{perfil.nombre}</h3>
-          <p className="text-[13.5px] text-gris-600">
-            {t.rol[perfil.rol]} · {t.ded[perfil.dedicacion]} · {t.exp[perfil.emprendio]}
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <h3 className="truncate font-display text-[24px] font-black leading-tight tracking-tight">{perfil.nombre}</h3>
+            {perfil.es_respaldo && (
+              <span className="shrink-0 rounded-md bg-gris-100 px-1.5 py-0.5 font-mono text-[10px] text-gris-600">
+                {t.comun.ejemplo}
+              </span>
+            )}
+          </div>
+          <p className="text-[13.5px] leading-snug text-gris-600">
+            {t.rol[perfil.rol]} · {t.ded[perfil.dedicacion]}
+            {!compacta && <> · {t.exp[perfil.emprendio]}</>}
           </p>
         </div>
-        {perfil.es_respaldo && (
-          <span className="ml-auto shrink-0 self-start rounded-lg bg-gris-100 px-2 py-1 font-mono text-[10.5px] text-gris-600">
-            {t.comun.ejemplo}
-          </span>
-        )}
       </motion.header>
 
       {ficha ? (
-        <motion.p {...anim(1)} className={`mt-4 leading-snug text-tinta ${compacta ? "text-[15px]" : "text-[17px]"}`}>
+        <motion.p {...anim(1)} className={`mt-4 leading-snug text-tinta ${compacta ? "text-[15px] line-clamp-3" : "text-[17px]"}`}>
           {ficha.resumen}
         </motion.p>
       ) : (
@@ -96,7 +99,7 @@ export function FichaFounder({ perfil, ficha, t, revelar = false, extra, compact
         </motion.div>
       )}
 
-      {ficha && (
+      {ficha && !(compacta && perfil.es_respaldo) && (
         <motion.footer
           {...anim(5)}
           className="mt-4 flex items-center justify-between gap-3 border-t border-gris-200 pt-3 text-[12.5px] text-gris-600"

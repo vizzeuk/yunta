@@ -113,16 +113,18 @@ export function Celebracion({
               {d.otro.nombre.slice(0, 1).toUpperCase()}
             </span>
             <div className="min-w-0">
-              <p className="truncate font-display text-[21px] font-black tracking-tight">{d.otro.nombre}</p>
+              <p className="flex items-center gap-2">
+                <span className="truncate font-display text-[21px] font-black tracking-tight">{d.otro.nombre}</span>
+                {d.otro.es_respaldo && (
+                  <span className="shrink-0 rounded-md bg-gris-100 px-1.5 py-0.5 font-mono text-[10px] text-gris-600">
+                    {t.comun.ejemplo}
+                  </span>
+                )}
+              </p>
               <p className="text-[13px] text-gris-600">
                 {t.rol[d.otro.rol]} · {t.ded[d.otro.dedicacion]}
               </p>
             </div>
-            {d.otro.es_respaldo && (
-              <span className="ml-auto shrink-0 self-start rounded-lg bg-gris-100 px-2 py-1 font-mono text-[10.5px] text-gris-600">
-                {t.comun.ejemplo}
-              </span>
-            )}
           </div>
         ) : (
           <div className="h-12 animate-pulse rounded-2xl bg-gris-100" />
@@ -149,7 +151,7 @@ export function Celebracion({
             {d.privado?.contacto && (
               <li className="flex items-center gap-2 rounded-xl bg-gris-100 px-3 py-2.5 text-[14.5px] font-semibold">
                 <MessageCircle className="size-4 shrink-0 text-gris-700" strokeWidth={2.4} />
-                <span className="break-all">{d.privado.contacto}</span>
+                <span className="[overflow-wrap:anywhere]">{d.privado.contacto}</span>
               </li>
             )}
           </ul>

@@ -168,7 +168,7 @@ export default function Descubrir() {
           </div>
         </div>
 
-        <div className="relative mt-4 h-[540px]">
+        <div className="relative mt-4 min-h-[420px]">
           {carga === "cargando" && mazo.length === 0 && (
             <Estado texto={t.descubrir.cargando}>
               <motion.div animate={{ y: [0, -8, 0] }} transition={{ repeat: Infinity, duration: 1.2 }}>
@@ -182,7 +182,7 @@ export default function Descubrir() {
             </Estado>
           )}
           {carga === "lista" && mazo.length === 0 && (
-            <div className="flex h-full flex-col items-center justify-center gap-3 text-center">
+            <div className="flex min-h-[420px] flex-col items-center justify-center gap-3 text-center">
               <Yunti pose="saluda" size={110} />
               <h2 className="titulo text-[24px]">{t.descubrir.vacio.t}</h2>
               <p className="max-w-[300px] text-[15px] text-gris-600">{t.descubrir.vacio.p}</p>
@@ -196,7 +196,7 @@ export default function Descubrir() {
             </div>
           )}
 
-          <AnimatePresence custom={salida} initial={false}>
+          <AnimatePresence custom={salida} initial={false} mode="popLayout">
             {visibles
               .slice()
               .reverse()
@@ -279,7 +279,7 @@ function CartaSwipe({
 
   return (
     <motion.div
-      className="absolute inset-x-0 top-0 touch-pan-y"
+      className={`${arriba ? "relative" : "absolute inset-x-0 top-0"} touch-pan-y`}
       style={{ x, rotate, zIndex: arriba ? 10 : 5 }}
       drag={arriba ? "x" : false}
       dragSnapToOrigin
@@ -321,7 +321,6 @@ function CartaSwipe({
               </h4>
               <p className="mt-1 text-[13.5px] leading-snug text-gris-700">{choque}</p>
             </div>
-            <p className="line-clamp-2 text-[13px] italic text-gris-600">“{carta.perfil.frase}”</p>
           </div>
         }
       />
