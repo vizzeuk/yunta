@@ -1,0 +1,1 @@
+20:32 líder T0 — repo público github.com/vizzeuk/yunta, Next 16 base, Vercel prod https://yunta-rho.vercel.app conectado a GitHub (cada push a main despliega). Vivos: designer (T1+T2), builder (T3). Bloqueo: MCP Supabase sin autorizar.
