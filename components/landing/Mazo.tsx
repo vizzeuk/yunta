@@ -3,14 +3,9 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, Heart, TriangleAlert, X } from "lucide-react";
-import { ROL_LABEL, mazo, profiles, type Profile } from "@/lib/fixture";
+import { mazo, profiles, type Profile } from "@/lib/fixture";
+import { useI18n } from "@/lib/i18n";
 import { Nudo } from "@/components/brand/Logo";
-
-const DED: Record<Profile["dedicacion"], string> = {
-  hackathon: "Para una hackathon",
-  part_time: "Part-time",
-  full_time: "Full-time",
-};
 
 const AVATAR: Record<Profile["rol"], string> = {
   tecnico: "bg-azul text-white",
@@ -23,6 +18,7 @@ const AVATAR: Record<Profile["rol"], string> = {
 const MUTUO = "f02";
 
 export function Mazo() {
+  const { t } = useI18n();
   const [i, setI] = useState(0);
   const [decision, setDecision] = useState<"like" | "pass" | null>(null);
   const [match, setMatch] = useState(false);
@@ -88,24 +84,24 @@ export function Mazo() {
                   <div>
                     <h3 className="font-display text-[24px] font-black leading-tight tracking-tight">{p.nombre}</h3>
                     <p className="text-[13.5px] text-gris-600">
-                      {ROL_LABEL[p.rol]} · {DED[p.dedicacion]}
+                      {t.rol[p.rol]} · {t.mazo.ded[p.dedicacion]}
                     </p>
                   </div>
                 </header>
-                <p className="mt-4 text-[16px] leading-snug text-tinta">“{p.frase}”</p>
+                <p className="mt-4 text-[16px] leading-snug text-tinta">“{t.demo?.frases[p.id] ?? p.frase}”</p>
 
                 <div className="mt-5 space-y-3">
                   <div className="rounded-2xl bg-azul-50 p-4 ring-1 ring-azul/10">
                     <h4 className="flex items-center gap-2 text-[13px] font-bold text-azul-700">
-                      <Check className="size-4" strokeWidth={3} /> Por qué podrían construir juntos
+                      <Check className="size-4" strokeWidth={3} /> {t.mazo.porQue}
                     </h4>
-                    <p className="mt-1.5 text-[14px] leading-snug text-tinta">{c.insight.por_que}</p>
+                    <p className="mt-1.5 text-[14px] leading-snug text-tinta">{t.demo?.insights[p.id]?.por_que ?? c.insight.por_que}</p>
                   </div>
                   <div className="rounded-2xl bg-gris-100 p-4">
                     <h4 className="flex items-center gap-2 text-[13px] font-bold text-tinta">
-                      <TriangleAlert className="size-4" strokeWidth={2.4} /> Dónde van a chocar
+                      <TriangleAlert className="size-4" strokeWidth={2.4} /> {t.mazo.choque}
                     </h4>
-                    <p className="mt-1.5 text-[14px] leading-snug text-gris-700">{c.insight.choque}</p>
+                    <p className="mt-1.5 text-[14px] leading-snug text-gris-700">{t.demo?.insights[p.id]?.choque ?? c.insight.choque}</p>
                   </div>
                 </div>
 
@@ -136,7 +132,7 @@ export function Mazo() {
                         : "right-6 -rotate-[10deg] border-tinta text-tinta"
                     }`}
                   >
-                    {decision === "like" ? "Me interesa" : "Paso"}
+                    {decision === "like" ? t.mazo.like : t.mazo.pass}
                   </motion.span>
                 )}
               </motion.article>
@@ -156,8 +152,8 @@ export function Mazo() {
               <Nudo size={28} />
             </span>
             <div className="text-[14px] leading-snug">
-              <p className="font-bold">¡Match con Benjamín!</p>
-              <p className="text-white/85">Los dos dijeron que sí. Se liberó su contacto.</p>
+              <p className="font-bold">{t.mazo.matchT}</p>
+              <p className="text-white/85">{t.mazo.matchP}</p>
             </div>
           </motion.div>
         )}

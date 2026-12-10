@@ -6,10 +6,12 @@ import { Feed } from "@/components/landing/Feed";
 import { Base } from "@/components/landing/Base";
 import { Cierre } from "@/components/landing/Cierre";
 import { LiveFoundersProvider } from "@/lib/live";
+import { I18nProvider } from "@/lib/i18n";
 
 export default function Home() {
   return (
     <main className="flex-1 overflow-x-clip">
+      <I18nProvider>
       <LiveFoundersProvider>
         <Hero />
         <Ficha />
@@ -20,6 +22,7 @@ export default function Home() {
         <Base />
         <Cierre />
       </LiveFoundersProvider>
+      </I18nProvider>
     </main>
   );
 }

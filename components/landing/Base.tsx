@@ -2,14 +2,15 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { useLiveFounders } from "@/lib/live";
+import { textoEvento, useI18n } from "@/lib/i18n";
 
-const SQL = `-- 1. El match lo crea la base, nunca la app
+const sql = (c1: string, c2: string, c3: string) => `${c1}
 create trigger swipes_match
   after insert on swipes
   for each row execute function on_swipe();
-  -- like recíproco → match → equipo (máximo 5)
+  ${c2}
 
--- 2. El contacto solo existe si hay match o equipo
+${c3}
 create policy "contacto desbloqueado"
   on profile_private for select
   using ( is_unlocked(auth.uid(), profile_id) );`;
@@ -62,10 +63,11 @@ function SupabaseLogo({ size = 22 }: { size?: number }) {
 
 export function Base() {
   const s = useLiveFounders();
+  const { t } = useI18n();
   const cifras: [number, string][] = [
-    [s.stats.founders, "founders"],
-    [s.stats.matches, "matches"],
-    [s.stats.equipos, "equipos"],
+    [s.stats.founders, t.vivo.founders],
+    [s.stats.matches, t.vivo.matches],
+    [s.stats.equipos, t.vivo.equipos],
   ];
   return (
     <section id="base" className="px-2 sm:px-3">
@@ -76,12 +78,11 @@ export function Base() {
         />
         <div className="relative mx-auto max-w-[1200px] px-5 py-20 sm:px-8 sm:py-24">
           <div className="flex items-center gap-2.5 text-[14px] font-semibold text-white/80">
-            <SupabaseLogo /> Hecho sobre Supabase
+            <SupabaseLogo /> {t.base.sello}
           </div>
-          <h2 className="titulo mt-5 max-w-[780px] text-[40px] sm:text-[60px]">Esto lo decide la base de datos.</h2>
+          <h2 className="titulo mt-5 max-w-[780px] text-[40px] sm:text-[60px]">{t.base.t}</h2>
           <p className="mt-5 max-w-[560px] text-[17px] leading-relaxed text-white/70 sm:text-[18px]">
-            Ni la app ni nosotros: Postgres. Un trigger crea el match y una política RLS protege el contacto. Sin
-            match, la consulta vuelve vacía.
+            {t.base.p}
           </p>
 
           <div className="mt-12 grid gap-4 lg:grid-cols-[1.35fr_1fr]">
@@ -89,11 +90,11 @@ export function Base() {
               <div className="flex items-center justify-between border-b border-white/10 px-5 py-3 font-mono text-[12px] text-white/50">
                 <span>supabase/migrations/001_yunta.sql</span>
                 <span className="flex items-center gap-1.5 text-supa">
-                  <span className="size-1.5 rounded-full bg-supa" /> aplicada
+                  <span className="size-1.5 rounded-full bg-supa" /> {t.base.aplicada}
                 </span>
               </div>
               <pre className="overflow-x-auto px-5 py-5 font-mono text-[12.5px] leading-[1.6] sm:text-[13.5px]">
-                {SQL.split("\n").map((l, i) => (
+                {sql(t.base.c1, t.base.c2, t.base.c3).split("\n").map((l, i) => (
                   <Linea key={i} texto={l} />
                 ))}
               </pre>
@@ -119,18 +120,13 @@ export function Base() {
                 ))}
                 <p className="col-span-3 mt-3 flex items-center gap-2 border-t border-white/10 pt-3 text-[12.5px] text-white/60">
                   <span className="latido size-1.5 rounded-full bg-supa" />
-                  <span className="truncate">{s.eventos[0]?.texto}</span>
+                  <span className="truncate">{s.eventos[0] ? textoEvento(s.eventos[0], t) : ""}</span>
                 </p>
               </div>
               <ul className="grid grid-cols-2 gap-2 text-[13.5px]">
-                {[
-                  ["Auth anónima", "Entras sin registro"],
-                  ["Postgres + RLS", "Contacto y equipos"],
-                  ["Realtime", "Matches en vivo"],
-                  ["Edge Functions", "La IA de tu ficha"],
-                ].map(([t, d]) => (
-                  <li key={t} className="rounded-2xl bg-white/[0.04] px-4 py-3 ring-1 ring-white/10">
-                    <b className="block font-semibold text-white">{t}</b>
+                {t.base.chips.map(([titulo, d]) => (
+                  <li key={titulo} className="rounded-2xl bg-white/[0.04] px-4 py-3 ring-1 ring-white/10">
+                    <b className="block font-semibold text-white">{titulo}</b>
                     <span className="text-white/55">{d}</span>
                   </li>
                 ))}

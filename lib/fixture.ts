@@ -63,7 +63,16 @@ export type FeedItem = {
 export type Evento = {
   id: string;
   tipo: "match" | "equipo" | "ficha" | "lleno";
+  /** Texto en español (respaldo si no hay datos estructurados). */
   texto: string;
+  /** Personas del evento, para que la interfaz lo cuente en cada idioma. */
+  quien?: { nombre: string; rol: Rol }[];
+  /** Nombres de quienes fundaron el equipo (eventos de equipo). */
+  equipo?: string[];
+  /** Integrantes del equipo después del evento. */
+  n?: number;
+  /** El equipo nació con este match. */
+  nace?: boolean;
 };
 
 export const ROL_LABEL: Record<Rol, string> = {
@@ -264,16 +273,27 @@ export const eventosIniciales: Evento[] = [
     id: "e3",
     tipo: "equipo",
     texto: "Sebastián se sumó al equipo de Ignacio y Constanza · 3 de 5",
+    quien: [{ nombre: "Sebastián", rol: "tecnico" }],
+    equipo: ["Ignacio", "Constanza"],
+    n: 3,
   },
   {
     id: "e2",
     tipo: "match",
     texto: "Tomás (Tech) y Joaquín (Tech) hicieron match · se liberó el contacto",
+    quien: [
+      { nombre: "Tomás", rol: "tecnico" },
+      { nombre: "Joaquín", rol: "tecnico" },
+    ],
   },
   {
     id: "e1",
     tipo: "match",
     texto: "Catalina (Tech) y Fernanda (Producto) hicieron match · se liberó el contacto",
+    quien: [
+      { nombre: "Catalina", rol: "tecnico" },
+      { nombre: "Fernanda", rol: "producto" },
+    ],
   },
 ];
 

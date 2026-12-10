@@ -68,7 +68,12 @@ function paso(s: LiveState, i: number): LiveState {
       ...s,
       profiles: [...s.profiles, p],
       eventos: [
-        { id: `e${n}`, tipo: "ficha" as const, texto: `${p.nombre} creó su ficha de founder · busca equipo` },
+        {
+          id: `e${n}`,
+          tipo: "ficha" as const,
+          texto: `${p.nombre} creó su ficha de founder · busca equipo`,
+          quien: [{ nombre: p.nombre, rol: p.rol }],
+        },
         ...s.eventos,
       ].slice(0, 6),
       nuevos: { matchId: null, profileIds: [p.id] },
@@ -88,7 +93,15 @@ function paso(s: LiveState, i: number): LiveState {
   let teamMembers = s.teamMembers;
   let teamId: string | null = null;
   const eventos: Evento[] = [
-    { id: `e${n}m`, tipo: "match", texto: `${quien(pa)} y ${quien(pb)} hicieron match · se liberó el contacto` },
+    {
+      id: `e${n}m`,
+      tipo: "match",
+      texto: `${quien(pa)} y ${quien(pb)} hicieron match · se liberó el contacto`,
+      quien: [
+        { nombre: pa.nombre, rol: pa.rol },
+        { nombre: pb.nombre, rol: pb.rol },
+      ],
+    },
   ];
 
   if (!ta && !tb) {
@@ -99,7 +112,17 @@ function paso(s: LiveState, i: number): LiveState {
       { team_id: teamId, profile_id: a, joined_at: "" },
       { team_id: teamId, profile_id: b, joined_at: "" },
     ];
-    eventos.unshift({ id: `e${n}t`, tipo: "equipo", texto: `Nació el equipo de ${pa.nombre} y ${pb.nombre} · 2 de 5` });
+    eventos.unshift({
+      id: `e${n}t`,
+      tipo: "equipo",
+      texto: `Nació el equipo de ${pa.nombre} y ${pb.nombre} · 2 de 5`,
+      quien: [
+        { nombre: pa.nombre, rol: pa.rol },
+        { nombre: pb.nombre, rol: pb.rol },
+      ],
+      n: 2,
+      nace: true,
+    });
   } else if (!ta || !tb) {
     const t = (ta ?? tb) as string;
     const quienSeSuma = ta ? pb : pa;
@@ -112,6 +135,9 @@ function paso(s: LiveState, i: number): LiveState {
         id: `e${n}t`,
         tipo: total + 1 === MAX_EQUIPO ? "lleno" : "equipo",
         texto: `${quienSeSuma.nombre} se sumó al ${equipo?.nombre.replace("Equipo", "equipo") ?? "equipo"} · ${total + 1} de 5`,
+        quien: [{ nombre: quienSeSuma.nombre, rol: quienSeSuma.rol }],
+        equipo: equipo ? equipo.nombre.replace(/^Equipo de /, "").split(" y ") : undefined,
+        n: total + 1,
       });
     }
   }

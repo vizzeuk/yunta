@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { Handshake, UserPlus, Users } from "lucide-react";
 import { useLiveFounders } from "@/lib/live";
+import { textoEvento, useI18n } from "@/lib/i18n";
 import { ROL_LABEL, type Rol } from "@/lib/fixture";
 import { Nudo } from "@/components/brand/Logo";
 
@@ -28,12 +29,13 @@ const W = 400;
 const H = 300;
 
 export function Leyenda({ className }: { className?: string }) {
+  const { t } = useI18n();
   return (
     <ul className={`flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px] text-gris-600 ${className ?? ""}`}>
       {(Object.keys(ROL_LABEL) as Rol[]).map((r) => (
         <li key={r} className="flex items-center gap-1.5">
           <span className={`size-2.5 rounded-full ${ROL_ESTILO[r]}`} />
-          {ROL_LABEL[r]}
+          {t.rol[r]}
         </li>
       ))}
     </ul>
@@ -42,6 +44,7 @@ export function Leyenda({ className }: { className?: string }) {
 
 export function Constelacion() {
   const s = useLiveFounders();
+  const { t } = useI18n();
   const pos = (id: string) => LUGARES[id] ?? [W / 2, H / 2];
 
   const equipos = s.teams.map((t) => {
@@ -61,13 +64,13 @@ export function Constelacion() {
           <span className="relative flex size-2.5">
             <span className="latido absolute inset-0 rounded-full bg-azul" />
           </span>
-          En vivo
-          <span className="hidden font-normal text-gris-600 sm:inline">· founders armando equipo ahora</span>
+          {t.vivo.enVivo}
+          <span className="hidden font-normal text-gris-600 sm:inline">{t.vivo.sub}</span>
         </div>
         <dl className="flex items-center gap-2.5 font-mono text-[12px] text-gris-600 sm:gap-4">
-          <Cifra n={s.stats.founders} label="founders" />
-          <Cifra n={s.stats.matches} label="matches" />
-          <Cifra n={s.stats.equipos} label="equipos" />
+          <Cifra n={s.stats.founders} label={t.vivo.founders} />
+          <Cifra n={s.stats.matches} label={t.vivo.matches} />
+          <Cifra n={s.stats.equipos} label={t.vivo.equipos} />
         </dl>
       </div>
 
@@ -117,7 +120,7 @@ export function Constelacion() {
             animate={{ left: `${(e.cx / W) * 100}%`, top: `${((e.cy - e.r) / H) * 100}%` }}
             className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-white px-2 py-0.5 font-mono text-[10px] font-medium text-azul shadow-sm ring-1 ring-azul/20 sm:text-[11px]"
           >
-            {e.n === 5 ? "completo" : `${e.n}/5`}
+            {e.n === 5 ? t.vivo.completo : `${e.n}/5`}
           </motion.span>
         ))}
 
@@ -146,7 +149,7 @@ export function Constelacion() {
                   animate={nuevo ? { scale: [1, 1.18, 1] } : { scale: 1 }}
                   transition={{ duration: 0.6 }}
                   className={`relative grid size-8 place-items-center rounded-full font-display text-[13px] font-extrabold shadow-[0_4px_10px_-2px_rgb(20_47_128/0.35)] ring-[3px] ring-white sm:size-10 sm:text-[15px] ${ROL_ESTILO[p.rol]}`}
-                  title={`${p.nombre} · ${ROL_LABEL[p.rol]}`}
+                  title={`${p.nombre} · ${t.rol[p.rol]}`}
                 >
                   {p.nombre[0]}
                 </motion.span>
@@ -175,8 +178,8 @@ export function Constelacion() {
                 className="flex h-[29px] items-center gap-2.5 text-[12.5px] text-tinta sm:h-8 sm:text-[13.5px]"
               >
                 <Icono tipo={e.tipo} />
-                <span className="truncate">{e.texto}</span>
-                {i === 0 && <span className="ml-auto shrink-0 font-mono text-[11px] text-azul">ahora</span>}
+                <span className="truncate">{textoEvento(e, t)}</span>
+                {i === 0 && <span className="ml-auto shrink-0 font-mono text-[11px] text-azul">{t.vivo.ahora}</span>}
               </motion.li>
             ))}
           </AnimatePresence>
