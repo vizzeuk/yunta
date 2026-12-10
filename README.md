@@ -11,11 +11,10 @@ Construido en 90 minutos en el **Supabase Builder Day Santiago** (10-dic-2026).
 ## Qué ves al abrir la página
 
 1. **Una constelación viva de founders.** Cada pocos segundos alguien da like, se dibuja un match y un equipo crece. No es una animación: es Postgres trabajando en tiempo real (un bot con `pg_cron` hace swipes y Realtime los pinta). La actividad de los bots va marcada como simulada.
-2. **Tu ficha de founder,** armada por IA a partir de unas preguntas de un toque y una frase.
+2. **Tu ficha de founder, construida con IA** a partir de unas preguntas de un toque y una frase.
 3. **El mazo:** por qué podrían construir juntos y dónde van a chocar.
-4. **Match → contacto liberado → equipo de hasta 5.**
-5. **El feed:** Corfo, Start-Up Chile, aceleradoras, hackatones y noticias, cada uno con "por qué te sirve".
-6. **"Esto lo decide la base de datos":** el trigger y la política RLS reales, con contadores en vivo.
+4. **Si los dos dicen que sí, se libera el contacto** y arman un equipo de 2 a 5.
+5. **No te pierdas ninguna convocatoria con tu equipo:** avisos de Corfo, Start-Up Chile, aceleradoras y hackatones que calzan con tu equipo.
 
 Pruébalo tú: **Crea tu ficha** → entra sin registro (Auth anónima) → haz swipe → los bots responden en segundos.
 
