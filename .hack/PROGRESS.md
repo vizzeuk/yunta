@@ -1,1 +1,2 @@
 20:32 líder T0 — repo público github.com/vizzeuk/yunta, Next 16 base, Vercel prod https://yunta-rho.vercel.app conectado a GitHub (cada push a main despliega). Vivos: designer (T1+T2), builder (T3). Bloqueo: MCP Supabase sin autorizar.
+20:40 líder T4-prep — Supabase conectado: proyecto Yunta (qrdzifhrcfogjnbtsjts, us-east-1), MCP acotado al proyecto, CLI enlazada, claves en .env.local y Vercel, Auth anónima on. Falta aplicar migraciones (espera a T3).
