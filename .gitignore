@@ -1,0 +1,6 @@
+.env*
+!.env.example
+.hack/shots/
+*.bak-*
+.hack/noche-ciclo-*.out
+.hack/DETENER
