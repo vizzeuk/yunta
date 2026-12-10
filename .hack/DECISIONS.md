@@ -4,13 +4,13 @@ Estado: borrador de la preparación (10-dic-2026). Se aplica en el minuto 5 como
 
 ## Stack
 - Next.js (App Router, TypeScript), Tailwind y shadcn/ui. Deploy en Vercel.
-- Supabase, región South America (São Paulo):
+- Supabase, proyecto Yunta `qrdzifhrcfogjnbtsjts` (us-east-1, creado por Vicente):
   - Auth anónima: entrar sin registro.
   - Postgres con RLS.
-  - Realtime: matches, equipos y contador de la sala.
+  - Realtime: eventos de la portada, equipos (team_members) y mis matches.
   - Edge Functions: los agentes de IA.
 - LLM: Claude, llamado solo desde Edge Functions. `supabase/functions/_shared/llm.ts` cumple el papel de `lib/llm.ts`, con respaldo marcado (`fuente = 'respaldo'`) si falla. La key va como secreto de Supabase (`ANTHROPIC_API_KEY`) y nunca llega al navegador.
-- Sin pgvector en el MVP: el ranking de candidatos usa reglas en SQL. pgvector y pg_cron quedan como visión.
+- Sin pgvector en el MVP: el ranking de candidatos usa reglas en SQL. pgvector queda como visión. pg_cron sí se usa: mueve el bot de la portada cada 10 s.
 - Puerto local: 3000.
 
 ## Conexión desde el chat (lo deja listo Vicente antes del evento)
@@ -48,270 +48,246 @@ erDiagram
 5. Los "likes" son privados: nadie ve quién le dio like, solo los matches.
 6. La ficha, las evaluaciones y los "por qué calzan" los escribe solo el agente (service role). Nadie infla su propia ficha.
 
-## SQL (migración 001, se aplica en el minuto 5)
+## SQL y RLS (T3: archivos listos en `supabase/`)
 
-```sql
--- ===== Tablas =====
-create table public.profiles (
-  id uuid primary key,                       -- = auth.uid() (sin FK para poder sembrar perfiles de respaldo)
-  nombre text not null check (char_length(nombre) between 1 and 40),   -- solo primer nombre
-  rol text not null check (rol in ('tecnico','comercial','producto','diseno')),
-  emprendio text not null check (emprendio in ('nunca','una','varias','ahora')),
-  dedicacion text not null check (dedicacion in ('hackathon','part_time','full_time')),
-  intereses text[] not null default '{}',
-  estilo text not null check (estilo in ('rapido','planificar','depende')),
-  busca_tipo text not null check (busca_tipo in ('cofounder','hackathon','sumarme')),
-  busca_roles text[] not null default '{}',
-  frase text not null check (char_length(frase) <= 280),
-  es_respaldo boolean not null default false,
-  created_at timestamptz not null default now()
-);
+Fuente de verdad: los archivos, no este documento.
+- `supabase/migrations/20261210000001_esquema.sql`: tablas, reglas de negocio, eventos, RLS, privilegios y Realtime.
+- `supabase/migrations/20261210000002_bot.sql`: `bot_tick()` y pg_cron cada 10 s.
+- `supabase/seed.sql`: 60 founders de ejemplo con ficha, 25 ítems reales del feed y el arranque del bot.
 
-create table public.profile_private (
-  profile_id uuid primary key references public.profiles(id) on delete cascade,
-  link text check (link ~* '^https?://'),               -- LinkedIn o CV
-  contacto text check (char_length(contacto) <= 120)    -- email, @ o WhatsApp
-);
+Cambios respecto al borrador de la preparación:
+1. **Portada pública sin login (rol `anon`).** Puede leer `profiles` **solo en estas columnas**: id, nombre, rol, intereses, busca_roles, frase, es_respaldo y created_at. También lee `founder_cards`, `teams`, `team_members`, `feed_items` y `eventos`. Nunca lee `profile_private`, `swipes`, `ideas`, `matches`, `pair_insights` ni `team_fits`: tiene `revoke` y no tiene política.
+   - **Contrato para el front:** como anon, `profiles` se pide con columnas explícitas (`select('id,nombre,rol,intereses,busca_roles,frase,es_respaldo')`). `select('*')` como anon da *permission denied*. El usuario con Auth anónima es `authenticated` y sí puede usar `*`.
+2. **Nueva tabla `eventos`** con id bigserial, tipo, texto, a, b, team_id, **simulado** y created_at. Los tipos son `nuevo_founder`, `match`, `equipo` y `sumado`. La escriben solo triggers security definer:
+   - Al insertar en `profiles`: "Camila (técnico) llegó a Yunta".
+   - Al insertar en `matches`: "Camila y Tomás hicieron match".
+   - Al insertar el 2.º miembro en `team_members`: "Nació un equipo: Tomás y Camila".
+   - Al insertar del 3.º al 5.º miembro: "Sofía (diseño) se sumó al equipo de Tomás y Camila · 3 de 5".
+   - El texto usa solo primeros nombres y el rol. Usa "e" ante i/hi ("Pedro e Isidora").
+   - `simulado = true` cuando todos los involucrados son perfiles de ejemplo: **la UI debe marcarlos discretamente**. Los eventos no tienen FK, así que la historia sobrevive a los reinicios del bot.
+3. **`profiles.id` sigue sin FK** a `auth.users`, pero la política de insert exige `id = auth.uid()`. Además, `es_respaldo` y `created_at` **no tienen grant de insert ni de update** para el cliente: nadie puede marcarse como bot.
+4. **`is_unlocked(viewer, owner)`** mantiene la firma, pero devuelve false si `viewer <> auth.uid()`. Así nadie puede averiguar por RPC si dos terceros hicieron match.
+5. **`on_swipe`:**
+   - Usa un advisory lock por dupla, para que dos likes recíprocos simultáneos igual generen el match.
+   - Inserta en este orden: equipo, match y miembros (uno por sentencia). Así los eventos salen como "match" y después "equipo".
+   - `check_team_size` bloquea la fila del equipo para evitar carreras.
+6. **Privilegios mínimos:** `revoke all` a anon y authenticated, y después grants explícitos por tabla y columna. Anon no ejecuta `is_unlocked`, `my_team_id` ni `candidatos`. Nadie fuera del servidor ejecuta `bot_tick`.
+7. **Realtime:** la publicación incluye `eventos`, `team_members` y `matches`. **`profiles` sale de la publicación** porque tiene columnas que anon no debe ver. El contador de llegadas se arma con los eventos `nuevo_founder`.
+8. **Bot (`bot_tick`, cada 10 s con pg_cron), en cada tick:**
+   - Si una persona real le dio like a un bot hace más de 3 s, el bot le responde (70 % like). Así quien prueba solo también ve un match en unos 10 a 20 s.
+   - Si quedan menos de 4 bots sin equipo, con un 30 % de probabilidad reinicia el equipo **solo de bots** más lleno y antiguo: borra sus matches y swipes internos y el equipo.
+   - Si no, el 50 % de las veces un bot responde a un like pendiente de otro bot (70 % like).
+   - El resto de las veces, un bot con cupo hace swipe (70 % like) sobre otro compatible: roles que se buscan, intereses en común y prioridad a quien puede sumarse.
+   - Mantiene `eventos` en unas 2.000 filas.
+   - El ritmo esperado es de 2 a 3 matches por minuto, con equipos que crecen hasta 5.
+   - Los equipos con una persona real nunca se reinician.
+   - Para pausarlo: `select cron.unschedule('yunta-bot');`.
 
-create table public.founder_cards (
-  profile_id uuid primary key references public.profiles(id) on delete cascade,
-  resumen text not null,
-  superpoderes text[] not null default '{}',
-  estilo text,
-  busca text,
-  alertas text[] not null default '{}',
-  fuente text not null default 'ia' check (fuente in ('ia','respaldo')),
-  updated_at timestamptz not null default now()
-);
-
-create table public.ideas (                             -- extra
-  id uuid primary key default gen_random_uuid(),
-  profile_id uuid not null references public.profiles(id) on delete cascade,
-  texto text not null check (char_length(texto) <= 300),
-  evaluacion jsonb,   -- {veredicto, fortalezas[], riesgos[], competidores[], primer_cliente, perfil_que_falta}
-  fuente text check (fuente in ('ia','respaldo')),
-  created_at timestamptz not null default now()
-);
-
-create table public.swipes (
-  swiper_id uuid not null references public.profiles(id) on delete cascade,
-  target_id uuid not null references public.profiles(id) on delete cascade,
-  direccion text not null check (direccion in ('like','pass')),
-  created_at timestamptz not null default now(),
-  primary key (swiper_id, target_id),
-  check (swiper_id <> target_id)
-);
-
-create table public.pair_insights (
-  profile_a uuid not null references public.profiles(id) on delete cascade,
-  profile_b uuid not null references public.profiles(id) on delete cascade,
-  por_que text not null,
-  choque text not null,
-  fuente text not null default 'ia' check (fuente in ('ia','respaldo')),
-  created_at timestamptz not null default now(),
-  primary key (profile_a, profile_b),
-  check (profile_a < profile_b)
-);
-
-create table public.teams (
-  id uuid primary key default gen_random_uuid(),
-  nombre text not null check (char_length(nombre) <= 60),
-  created_at timestamptz not null default now()
-);
-
-create table public.team_members (
-  team_id uuid not null references public.teams(id) on delete cascade,
-  profile_id uuid not null unique references public.profiles(id) on delete cascade,
-  joined_at timestamptz not null default now(),
-  primary key (team_id, profile_id)
-);
-
-create table public.matches (
-  id uuid primary key default gen_random_uuid(),
-  profile_a uuid not null references public.profiles(id) on delete cascade,
-  profile_b uuid not null references public.profiles(id) on delete cascade,
-  team_id uuid references public.teams(id) on delete set null,
-  created_at timestamptz not null default now(),
-  unique (profile_a, profile_b),
-  check (profile_a < profile_b)
-);
-
-create table public.feed_items (
-  id uuid primary key default gen_random_uuid(),
-  tipo text not null check (tipo in ('noticia','convocatoria','fondo','evento','hackathon')),
-  titulo text not null,
-  organizacion text,
-  url text not null unique,
-  fecha_cierre date,
-  tags text[] not null default '{}',
-  resumen text,
-  created_at timestamptz not null default now()
-);
-
-create table public.team_fits (                         -- extra
-  team_id uuid not null references public.teams(id) on delete cascade,
-  item_id uuid not null references public.feed_items(id) on delete cascade,
-  razon text not null,
-  created_at timestamptz not null default now(),
-  primary key (team_id, item_id)
-);
-
--- ===== Funciones =====
-create or replace function public.is_unlocked(viewer uuid, owner uuid)
-returns boolean language sql stable security definer set search_path = '' as $$
-  select viewer = owner
-    or exists (select 1 from public.matches m
-               where m.profile_a = least(viewer, owner) and m.profile_b = greatest(viewer, owner))
-    or exists (select 1 from public.team_members t1
-               join public.team_members t2 on t1.team_id = t2.team_id
-               where t1.profile_id = viewer and t2.profile_id = owner);
-$$;
-
-create or replace function public.my_team_id()
-returns uuid language sql stable security definer set search_path = '' as $$
-  select team_id from public.team_members where profile_id = auth.uid();
-$$;
-
--- Candidatos para el swipe (security invoker: respeta RLS)
-create or replace function public.candidatos(k int default 10)
-returns setof public.profiles language sql stable set search_path = '' as $$
-  select p.* from public.profiles p
-  join public.profiles me on me.id = auth.uid()
-  where p.id <> me.id
-    and exists (select 1 from public.founder_cards c where c.profile_id = p.id)
-    and not exists (select 1 from public.swipes s where s.swiper_id = me.id and s.target_id = p.id)
-  order by
-    ( (p.rol = any(me.busca_roles))::int
-    + (me.rol = any(p.busca_roles))::int
-    + cardinality(array(select unnest(p.intereses) intersect select unnest(me.intereses))) ) desc,
-    p.es_respaldo asc,
-    p.created_at desc
-  limit k;
-$$;
-
--- Máximo 5 por equipo (defensa en la base)
-create or replace function public.check_team_size()
-returns trigger language plpgsql set search_path = '' as $$
-begin
-  if (select count(*) from public.team_members where team_id = new.team_id) >= 5 then
-    raise exception 'El equipo ya tiene 5 personas';
-  end if;
-  return new;
-end $$;
-create trigger team_size before insert on public.team_members
-  for each row execute function public.check_team_size();
-
--- Like recíproco → match (+ equipo)
-create or replace function public.on_swipe()
-returns trigger language plpgsql security definer set search_path = '' as $$
-declare
-  a uuid := least(new.swiper_id, new.target_id);
-  b uuid := greatest(new.swiper_id, new.target_id);
-  team_s uuid; team_t uuid; t uuid; n int;
-begin
-  if new.direccion <> 'like' then return new; end if;
-  if not exists (select 1 from public.swipes s
-                 where s.swiper_id = new.target_id and s.target_id = new.swiper_id and s.direccion = 'like')
-  then return new; end if;
-  if exists (select 1 from public.matches m where m.profile_a = a and m.profile_b = b) then return new; end if;
-
-  select team_id into team_s from public.team_members where profile_id = new.swiper_id;
-  select team_id into team_t from public.team_members where profile_id = new.target_id;
-
-  if team_s is null and team_t is null then
-    insert into public.teams (nombre)
-      select left('Equipo de ' || p1.nombre || ' y ' || p2.nombre, 60)
-      from public.profiles p1, public.profiles p2
-      where p1.id = new.swiper_id and p2.id = new.target_id
-      returning id into t;
-    insert into public.team_members (team_id, profile_id) values (t, new.swiper_id), (t, new.target_id);
-  elsif team_s is null or team_t is null then
-    t := coalesce(team_s, team_t);
-    select count(*) into n from public.team_members where team_id = t;
-    if n < 5 then
-      insert into public.team_members (team_id, profile_id)
-        values (t, case when team_s is null then new.swiper_id else new.target_id end);
-    else
-      t := null;
-    end if;
-  end if;  -- ambos con equipo: solo match
-
-  insert into public.matches (profile_a, profile_b, team_id) values (a, b, t)
-    on conflict (profile_a, profile_b) do nothing;
-  return new;
-end $$;
-create trigger swipes_match after insert on public.swipes
-  for each row execute function public.on_swipe();
-
--- ===== RLS (todas las tablas) =====
-alter table public.profiles        enable row level security;
-alter table public.profile_private enable row level security;
-alter table public.founder_cards   enable row level security;
-alter table public.ideas           enable row level security;
-alter table public.swipes          enable row level security;
-alter table public.pair_insights   enable row level security;
-alter table public.teams           enable row level security;
-alter table public.team_members    enable row level security;
-alter table public.matches         enable row level security;
-alter table public.feed_items      enable row level security;
-alter table public.team_fits       enable row level security;
-
-create policy "perfiles visibles" on public.profiles for select to authenticated using (true);
-create policy "crear mi perfil"   on public.profiles for insert to authenticated with check (id = (select auth.uid()));
-create policy "editar mi perfil"  on public.profiles for update to authenticated
-  using (id = (select auth.uid())) with check (id = (select auth.uid()));
-
-create policy "contacto desbloqueado" on public.profile_private for select to authenticated
-  using (public.is_unlocked((select auth.uid()), profile_id));
-create policy "crear mi contacto"  on public.profile_private for insert to authenticated with check (profile_id = (select auth.uid()));
-create policy "editar mi contacto" on public.profile_private for update to authenticated
-  using (profile_id = (select auth.uid())) with check (profile_id = (select auth.uid()));
-
-create policy "fichas visibles" on public.founder_cards for select to authenticated using (true);
--- founder_cards: sin escritura de clientes (solo la Edge Function con service role)
-
-create policy "mis ideas" on public.ideas for select to authenticated using (profile_id = (select auth.uid()));
--- ideas: escribe la Edge Function
-
-create policy "mis swipes"   on public.swipes for select to authenticated using (swiper_id = (select auth.uid()));
-create policy "hacer swipe"  on public.swipes for insert to authenticated with check (swiper_id = (select auth.uid()));
-
-create policy "insights de mis duplas" on public.pair_insights for select to authenticated
-  using ((select auth.uid()) in (profile_a, profile_b));
-
-create policy "equipos visibles"  on public.teams for select to authenticated using (true);
-create policy "miembros visibles" on public.team_members for select to authenticated using (true);
-
-create policy "mis matches" on public.matches for select to authenticated
-  using ((select auth.uid()) in (profile_a, profile_b));
-
-create policy "feed público" on public.feed_items for select to anon, authenticated using (true);
-
-create policy "fits de mi equipo" on public.team_fits for select to authenticated
-  using (team_id = public.my_team_id());
-
--- ===== Realtime =====
-alter publication supabase_realtime add table public.matches, public.team_members, public.profiles;
-```
+Funciones públicas para el front:
+- `candidatos(k)`: solo authenticated; muestra primero a las personas reales.
+- `my_team_id()`: solo authenticated.
+- `rol_label(text)`: técnico, comercial, producto o diseño.
+- `primer_nombre(text)` y `y_e(text)`: funciones de texto.
 
 ## Edge Functions (todas verifican el JWT del usuario)
 - `ficha`: POST `{ idea? }`. Lee el perfil y llama a la IA, que devuelve la ficha y, si viene la idea, su evaluación y lectura de mercado sin cifras. Escribe en `founder_cards` (y en `ideas`) con service role. Si falla, usa una plantilla armada con las respuestas y la marca `fuente = 'respaldo'`.
 - `mazo`: POST `{}`. Llama a `candidatos(10)` y genera en **una sola llamada** a la IA el "por qué" y el "dónde chocan" de las duplas que falten. Los guarda en `pair_insights`. Si falla, usa un texto por reglas (roles complementarios e intereses en común) marcado como respaldo.
 - `fit-equipo` (extra): las 3 convocatorias del feed con más tags en común con el equipo, más una línea de la IA. Las guarda en `team_fits`.
 
-## Seed (se carga en la sesión)
-- 6 perfiles de respaldo (`es_respaldo = true`), con su ficha y un contacto ficticio. En la interfaz llevan la etiqueta "perfil de ejemplo".
-- 20 a 30 `feed_items` reales: Corfo, Start-Up Chile, aceleradoras, hackatones, eventos y noticias.
-
-## Cómo se prueba la RLS (verifier)
-1. `select tablename, rowsecurity from pg_tables where schemaname = 'public'` → todas en `true`.
-2. Usuario A sin match con B: `select * from profile_private where profile_id = B` → vacío.
-3. Like de A a B → no hay match. Like de B a A → aparece el match y el equipo, y A lee el contacto de B.
-4. Insertar en `matches` o en `founder_cards` desde el cliente → error de RLS.
-5. Sexta persona en un equipo → error "El equipo ya tiene 5 personas".
-6. Advisors de seguridad del MCP de Supabase sin alertas críticas.
+## Seed (`supabase/seed.sql`, se carga en la sesión)
+- **60 founders de ejemplo** (`es_respaldo = true`), con ids `md5('yunta-bot-N')::uuid`, generados por reglas y sin LLM.
+  - Tienen nombres chilenos ficticios y combinaciones variadas de rol, intereses, estilo y dedicación.
+  - Su ficha (`fuente = 'respaldo'`) se arma con plantillas.
+  - Su contacto dice "Perfil de ejemplo: no tiene contacto real".
+  - En la interfaz llevan la etiqueta "perfil de ejemplo".
+- **25 `feed_items` reales** con la página oficial de cada programa: Start-Up Chile, Corfo, Sercotec, ANID, YC, 500 Global, Techstars, Google for Startups, Endeavor, AWS Activate, NVIDIA Inception, Microsoft for Startups, EtMday, Devpost, MLH, lablab.ai, ETHGlobal, Kaggle, Supabase Launch Week y noticias de IA y de ecosistema.
+  - `fecha_cierre` queda en null en todos, porque no hay fechas verificadas. Si alguien verifica una fecha de cierre, se actualiza con `update ... set fecha_cierre`.
+  - Los `tags` usan el mismo vocabulario que `profiles.intereses`, más el alcance (chile, latam, global) y el rol.
+- **Arranque:** 200 ticks del bot y la historia de `eventos` repartida en los últimos ~30 minutos, para que la portada nazca con matches y equipos.
 
 ## Por qué así / Descarté / Podría estar mal
 - **Por qué así:** toda la regla del producto (contacto, match, equipo y límite de 5) vive en Postgres. Eso hace lucir RLS y los triggers ante el equipo de Supabase, y la interfaz no puede saltársela.
 - **Descarté:** pgvector para el ranking. Con unas 50 personas en la sala no cambia el resultado y suma una llamada de embeddings por persona, que depende del wifi.
 - **Podría estar mal:** la regla de equipos con dos personas que ya tienen equipo (no se fusionan). Si en la demo dos equipos hacen match, lo notaríamos porque no pasa nada visible. Respaldo: mostrar igual "match" y el contacto liberado.
+Deploy: https://yunta-rho.vercel.app (Vercel proyecto yunta, auto-deploy desde main)
+Repo: https://github.com/vizzeuk/yunta (rama local evento → main)
+
+## Cómo aplicar con el MCP
+
+Orden exacto (T4, líder):
+1. `apply_migration` con el nombre `esquema` y el contenido de `supabase/migrations/20261210000001_esquema.sql`.
+2. `apply_migration` con el nombre `bot` y el contenido de `supabase/migrations/20261210000002_bot.sql`. Crea pg_cron y agenda `yunta-bot` cada 10 s. Mientras no haya seed, el bot no hace nada.
+3. `execute_sql` con el contenido de `supabase/seed.sql`.
+   - Si el MCP no acepta todo de una vez, córrelo por bloques, en orden: perfiles, fichas, contacto, feed, el `do $$` de 200 ticks y el `update` de fechas.
+4. En el dashboard, en **Authentication → Sign In / Providers**, activa **Allow anonymous sign-ins**.
+5. Corre `get_advisors` (security) y las pruebas de abajo. Después, `generate_typescript_types` hacia `lib/database.types.ts`.
+
+Chequeo rápido después del seed (debería dar unos 60 bots, 60 fichas y 25 ítems en el feed, varios equipos y eventos recientes):
+```sql
+select (select count(*) from public.profiles where es_respaldo) as bots,
+       (select count(*) from public.founder_cards) as fichas,
+       (select count(*) from public.feed_items) as feed,
+       (select count(*) from public.teams) as equipos,
+       (select count(*) from public.matches) as matches,
+       (select count(*) from public.eventos) as eventos,
+       (select jobname || ' ' || schedule from cron.job where jobname = 'yunta-bot') as cron;
+select tipo, texto, simulado, created_at from public.eventos order by id desc limit 10;
+```
+
+### Pruebas de RLS (cada una es una llamada a `execute_sql`)
+Las pruebas 2 a 6 terminan **siempre con un error a propósito**, para que la transacción se deshaga y no deje basura:
+- `PASA …` significa que la prueba pasó.
+- `FALLA …` dice qué se rompió.
+
+**1. RLS activa en todas las tablas** (debe devolver 0 filas):
+```sql
+select tablename from pg_tables where schemaname = 'public' and not rowsecurity;
+```
+
+**2 y 3. Sin match no hay contacto. Un like no hace match. El like recíproco crea el match y el equipo, y libera el contacto:**
+```sql
+do $$
+declare
+  v_a uuid := '00000000-0000-4000-8000-00000000000a';
+  v_b uuid := '00000000-0000-4000-8000-00000000000b';
+  n int;
+begin
+  insert into public.profiles (id, nombre, rol, emprendio, dedicacion, estilo, busca_tipo, frase)
+  values (v_a, 'PruebaA', 'tecnico', 'nunca', 'hackathon', 'rapido', 'hackathon', 'prueba'),
+         (v_b, 'PruebaB', 'comercial', 'nunca', 'hackathon', 'rapido', 'hackathon', 'prueba');
+  insert into public.profile_private (profile_id, link, contacto) values (v_b, 'https://example.com', 'b@example.com');
+
+  set local role authenticated;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_a, 'role', 'authenticated')::text, true);
+  select count(*) into n from public.profile_private where profile_id = v_b;
+  if n <> 0 then raise exception 'FALLA prueba 2: A ve el contacto de B sin match'; end if;
+
+  insert into public.swipes (swiper_id, target_id, direccion) values (v_a, v_b, 'like');
+  select count(*) into n from public.matches where v_a in (profile_a, profile_b);
+  if n <> 0 then raise exception 'FALLA prueba 3a: hubo match con un solo like'; end if;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', v_b, 'role', 'authenticated')::text, true);
+  insert into public.swipes (swiper_id, target_id, direccion) values (v_b, v_a, 'like');
+
+  perform set_config('request.jwt.claims', json_build_object('sub', v_a, 'role', 'authenticated')::text, true);
+  select count(*) into n from public.matches where profile_a = least(v_a, v_b) and profile_b = greatest(v_a, v_b);
+  if n <> 1 then raise exception 'FALLA prueba 3b: no apareció el match'; end if;
+  select count(*) into n from public.team_members where profile_id in (v_a, v_b);
+  if n <> 2 then raise exception 'FALLA prueba 3c: no se creó el equipo'; end if;
+  select count(*) into n from public.profile_private where profile_id = v_b;
+  if n <> 1 then raise exception 'FALLA prueba 3d: el match no liberó el contacto'; end if;
+  select count(*) into n from public.eventos where tipo in ('match', 'equipo') and v_a in (a, b);
+  if n <> 2 then raise exception 'FALLA prueba 3e: faltan los eventos de match y equipo'; end if;
+
+  raise exception 'PASA pruebas 2 y 3 (error intencional: se deshace todo)';
+end $$;
+```
+
+**4. El cliente no puede escribir lo que solo escribe el servidor.** Esto incluye matches, fichas, marcarse como bot, crear el perfil de otro y llamar al bot:
+```sql
+do $$
+declare
+  v_a uuid := '00000000-0000-4000-8000-00000000000a';
+  v_b uuid := '00000000-0000-4000-8000-00000000000b';
+begin
+  insert into public.profiles (id, nombre, rol, emprendio, dedicacion, estilo, busca_tipo, frase)
+  values (v_b, 'PruebaB', 'comercial', 'nunca', 'hackathon', 'rapido', 'hackathon', 'prueba');
+
+  set local role authenticated;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_a, 'role', 'authenticated')::text, true);
+
+  begin
+    insert into public.matches (profile_a, profile_b) values (least(v_a, v_b), greatest(v_a, v_b));
+    raise exception 'FALLA prueba 4a: el cliente insertó un match';
+  exception when insufficient_privilege then null; end;
+
+  begin
+    insert into public.founder_cards (profile_id, resumen) values (v_a, 'me inflo la ficha');
+    raise exception 'FALLA prueba 4b: el cliente escribió una ficha';
+  exception when insufficient_privilege then null; end;
+
+  begin
+    insert into public.profiles (id, nombre, rol, emprendio, dedicacion, estilo, busca_tipo, frase, es_respaldo)
+    values (v_a, 'PruebaA', 'tecnico', 'nunca', 'hackathon', 'rapido', 'hackathon', 'prueba', true);
+    raise exception 'FALLA prueba 4c: el cliente se marcó como perfil de ejemplo';
+  exception when insufficient_privilege then null; end;
+
+  begin
+    insert into public.profiles (id, nombre, rol, emprendio, dedicacion, estilo, busca_tipo, frase)
+    values ('00000000-0000-4000-8000-0000000000ff', 'Otro', 'tecnico', 'nunca', 'hackathon', 'rapido', 'hackathon', 'prueba');
+    raise exception 'FALLA prueba 4d: el cliente creó el perfil de otra persona';
+  exception when insufficient_privilege then null; end;
+
+  begin
+    perform public.bot_tick();
+    raise exception 'FALLA prueba 4e: el cliente pudo llamar al bot';
+  exception when insufficient_privilege then null; end;
+
+  raise exception 'PASA prueba 4 (error intencional: se deshace todo)';
+end $$;
+```
+
+**5. La base rechaza a una sexta persona en un equipo:**
+```sql
+do $$
+declare
+  v_t uuid;
+  i int;
+begin
+  insert into public.teams (nombre) values ('Equipo de prueba') returning id into v_t;
+  for i in 1..6 loop
+    insert into public.profiles (id, nombre, rol, emprendio, dedicacion, estilo, busca_tipo, frase)
+    values (('00000000-0000-4000-8000-0000000001' || lpad(i::text, 2, '0'))::uuid, 'Prueba' || i,
+            'tecnico', 'nunca', 'hackathon', 'rapido', 'hackathon', 'prueba');
+  end loop;
+  for i in 1..5 loop
+    insert into public.team_members (team_id, profile_id)
+    values (v_t, ('00000000-0000-4000-8000-0000000001' || lpad(i::text, 2, '0'))::uuid);
+  end loop;
+  begin
+    insert into public.team_members (team_id, profile_id)
+    values (v_t, '00000000-0000-4000-8000-000000000106');
+    raise exception 'FALLA prueba 5: entró una sexta persona';
+  exception when others then
+    if sqlerrm <> 'El equipo ya tiene 5 personas' then raise; end if;
+  end;
+  raise exception 'PASA prueba 5 (error intencional: se deshace todo)';
+end $$;
+```
+
+**6. La portada pública (anon) ve solo lo público:**
+```sql
+do $$
+declare n int;
+begin
+  set local role anon;
+  perform set_config('request.jwt.claims', '{"role":"anon"}', true);
+
+  select count(*) into n from (select id, nombre, rol, intereses, busca_roles, frase, es_respaldo from public.profiles) s;
+  select count(*) into n from public.founder_cards;
+  select count(*) into n from public.teams;
+  select count(*) into n from public.team_members;
+  select count(*) into n from public.feed_items;
+  select count(*) into n from public.eventos;
+
+  begin perform p.emprendio from public.profiles p limit 1;
+    raise exception 'FALLA prueba 6a: anon ve columnas privadas de profiles';
+  exception when insufficient_privilege then null; end;
+  begin perform 1 from public.profile_private limit 1;
+    raise exception 'FALLA prueba 6b: anon ve profile_private';
+  exception when insufficient_privilege then null; end;
+  begin perform 1 from public.swipes limit 1;
+    raise exception 'FALLA prueba 6c: anon ve swipes';
+  exception when insufficient_privilege then null; end;
+  begin perform 1 from public.ideas limit 1;
+    raise exception 'FALLA prueba 6d: anon ve ideas';
+  exception when insufficient_privilege then null; end;
+  begin perform 1 from public.matches limit 1;
+    raise exception 'FALLA prueba 6e: anon ve matches';
+  exception when insufficient_privilege then null; end;
+
+  raise exception 'PASA prueba 6 (error intencional: se deshace todo)';
+end $$;
+```
+
+**Además:** `get_advisors` de tipo `security`, sin alertas críticas. Las advertencias sobre funciones trigger `security definer` son esperables: no se pueden llamar por RPC.
