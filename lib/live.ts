@@ -339,7 +339,10 @@ function derivar(st: Store, slots: (string | null)[], nuevos: LiveState["nuevos"
     teams,
     teamMembers,
     matches,
-    eventos: st.eventos.slice(0, 6).map((e) => aEvento(e, st.profiles)),
+    eventos: st.eventos
+      .filter((e) => ![e.a, e.b].some((id) => id && /^(prueba|test)/i.test(st.profiles.get(id)?.nombre ?? "")))
+      .slice(0, 6)
+      .map((e) => aEvento(e, st.profiles)),
     nuevos,
     stats: st.stats,
   };
