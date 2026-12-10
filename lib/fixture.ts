@@ -73,6 +73,8 @@ export type Evento = {
   n?: number;
   /** El equipo nació con este match. */
   nace?: boolean;
+  /** Actividad de perfiles de ejemplo (bots): la interfaz lo marca. */
+  simulado?: boolean;
 };
 
 export const ROL_LABEL: Record<Rol, string> = {

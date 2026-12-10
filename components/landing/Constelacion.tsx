@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { Handshake, UserPlus, Users } from "lucide-react";
-import { useLiveFounders } from "@/lib/live";
+import { useLiveFounders, type LiveState } from "@/lib/live";
 import { textoEvento, useI18n } from "@/lib/i18n";
 import { ROL_LABEL, type Rol } from "@/lib/fixture";
 import { Nudo } from "@/components/brand/Logo";
@@ -28,6 +28,34 @@ const ROL_ESTILO: Record<Rol, string> = {
 const W = 400;
 const H = 300;
 
+// Datos reales: cada equipo ocupa un ancla y sus miembros se reparten en círculo.
+const ANCLAS: [number, number][] = [
+  [78, 82], [200, 74], [322, 82], [78, 214], [200, 222], [322, 214],
+];
+const SUELTOS: [number, number][] = [[139, 148], [261, 148], [26, 148], [374, 148]];
+
+function ubicar(s: LiveState): Map<string, [number, number]> {
+  const m = new Map<string, [number, number]>();
+  if (s.profiles.every((p) => LUGARES[p.id])) {
+    s.profiles.forEach((p) => m.set(p.id, LUGARES[p.id]));
+    return m;
+  }
+  s.teams.forEach((t, i) => {
+    const [ax, ay] = ANCLAS[i % ANCLAS.length];
+    const ids = s.teamMembers.filter((x) => x.team_id === t.id).map((x) => x.profile_id);
+    const r = ids.length <= 2 ? 26 : 32;
+    ids.forEach((id, k) => {
+      const ang = (-90 + (k * 360) / ids.length + (ids.length === 2 ? 90 : 0)) * (Math.PI / 180);
+      m.set(id, [ax + r * Math.cos(ang), ay + r * Math.sin(ang)]);
+    });
+  });
+  let k = 0;
+  s.profiles.forEach((p) => {
+    if (!m.has(p.id)) m.set(p.id, SUELTOS[k++ % SUELTOS.length]);
+  });
+  return m;
+}
+
 export function Leyenda({ className }: { className?: string }) {
   const { t } = useI18n();
   return (
@@ -45,7 +73,8 @@ export function Leyenda({ className }: { className?: string }) {
 export function Constelacion() {
   const s = useLiveFounders();
   const { t } = useI18n();
-  const pos = (id: string) => LUGARES[id] ?? [W / 2, H / 2];
+  const lugares = ubicar(s);
+  const pos = (id: string): [number, number] => lugares.get(id) ?? [W / 2, H / 2];
 
   const equipos = s.teams.map((t) => {
     const ids = s.teamMembers.filter((m) => m.team_id === t.id).map((m) => m.profile_id);
@@ -129,10 +158,12 @@ export function Constelacion() {
           const [x, y] = pos(p.id);
           const nuevo = s.nuevos.profileIds.includes(p.id);
           return (
-            <div
+            <motion.div
               key={p.id}
               className="absolute -translate-x-1/2 -translate-y-1/2"
-              style={{ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%` }}
+              initial={{ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%`, opacity: 0, scale: 0.6 }}
+              animate={{ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%`, opacity: 1, scale: 1 }}
+              transition={{ type: "spring", stiffness: 120, damping: 18 }}
             >
               <div className="relative flex flex-col items-center">
                 {nuevo && (
@@ -157,7 +188,7 @@ export function Constelacion() {
                   {p.nombre}
                 </span>
               </div>
-            </div>
+            </motion.div>
           );
         })}
       </div>
@@ -179,6 +210,11 @@ export function Constelacion() {
               >
                 <Icono tipo={e.tipo} />
                 <span className="truncate">{textoEvento(e, t)}</span>
+                {e.simulado && (
+                  <span className="shrink-0 rounded bg-gris-100 px-1.5 py-px font-mono text-[10px] text-gris-600">
+                    {t.vivo.simulado}
+                  </span>
+                )}
                 {i === 0 && <span className="ml-auto shrink-0 font-mono text-[11px] text-azul">{t.vivo.ahora}</span>}
               </motion.li>
             ))}

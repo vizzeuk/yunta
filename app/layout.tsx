@@ -19,10 +19,26 @@ const jetbrains = JetBrains_Mono({
   weight: ["400", "500"],
 });
 
+const descripcion =
+  "Yunta arma equipos de founders: la IA lee quién eres, te muestra con quién podrías construir y Postgres libera el contacto solo cuando el match es mutuo.";
+
 export const metadata: Metadata = {
-  title: "Yunta · Arma tu equipo de founders",
-  description:
-    "La idea puede cambiar. Tu yunta, no. La IA entiende quién eres, te muestra con quién podrías construir y libera el contacto solo cuando el match es mutuo.",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://yunta-rho.vercel.app"),
+  title: "Yunta · Encuentra a tu yunta para construir",
+  description: descripcion,
+  applicationName: "Yunta",
+  openGraph: {
+    title: "Yunta · Encuentra a tu yunta para construir",
+    description: descripcion,
+    siteName: "Yunta",
+    locale: "es_CL",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Yunta · Encuentra a tu yunta para construir",
+    description: descripcion,
+  },
 };
 
 export const viewport: Viewport = {

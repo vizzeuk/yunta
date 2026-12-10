@@ -26,6 +26,7 @@ const es = {
     equipos: "equipos",
     completo: "completo",
     ahora: "ahora",
+    simulado: "simulado",
   },
   evento: {
     match: (a: string, b: string) => `${a} y ${b} hicieron match · se liberó el contacto`,
@@ -139,6 +140,7 @@ const en: Dict = {
     equipos: "teams",
     completo: "full",
     ahora: "now",
+    simulado: "simulated",
   },
   evento: {
     match: (a, b) => `${a} and ${b} matched · contact unlocked`,
