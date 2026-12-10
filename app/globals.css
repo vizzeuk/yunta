@@ -1,26 +1,104 @@
 @import "tailwindcss";
 
+/* Yunta · tokens de marca (ref: Omis). Azul eléctrico protagonista,
+   blanco, negro y grises fríos. Un solo tema (claro), con bloques azules. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --azul: #2f6bff;
+  --azul-600: #2457e0;
+  --azul-700: #1c44b8;
+  --azul-800: #142f80;
+  --azul-300: #8db2ff;
+  --azul-200: #bcd0ff;
+  --azul-100: #e3ebff;
+  --azul-50: #f1f5ff;
+
+  --tinta: #0b0f1a; /* negro azulado */
+  --tinta-2: #1a2030;
+  --gris-700: #3b4458;
+  --gris-600: #566079; /* texto suave, 6.3:1 sobre blanco */
+  --gris-400: #9aa3b5;
+  --gris-300: #c9cfdb;
+  --gris-200: #e3e7ef;
+  --gris-100: #eef1f6;
+  --fondo: #f5f7fb;
+
+  /* Roles (constelación, fichas y equipos) */
+  --rol-tecnico: #2f6bff;
+  --rol-comercial: #0b0f1a;
+  --rol-producto: #bcd0ff;
+  --rol-diseno: #ffffff;
+
+  /* Supabase: solo como acento en el bloque de la base */
+  --supa: #3ecf8e;
+
+  --background: var(--fondo);
+  --foreground: var(--tinta);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-azul: var(--azul);
+  --color-azul-600: var(--azul-600);
+  --color-azul-700: var(--azul-700);
+  --color-azul-800: var(--azul-800);
+  --color-azul-300: var(--azul-300);
+  --color-azul-200: var(--azul-200);
+  --color-azul-100: var(--azul-100);
+  --color-azul-50: var(--azul-50);
+  --color-tinta: var(--tinta);
+  --color-tinta-2: var(--tinta-2);
+  --color-gris-700: var(--gris-700);
+  --color-gris-600: var(--gris-600);
+  --color-gris-400: var(--gris-400);
+  --color-gris-300: var(--gris-300);
+  --color-gris-200: var(--gris-200);
+  --color-gris-100: var(--gris-100);
+  --color-fondo: var(--fondo);
+  --color-supa: var(--supa);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-display: var(--font-nunito);
+  --font-sans: var(--font-figtree);
+  --font-mono: var(--font-jetbrains);
+
+  --radius-card: 28px;
+  --shadow-card: 0 1px 0 rgb(11 15 26 / 0.04), 0 12px 32px -12px rgb(20 47 128 / 0.18);
+  --shadow-float: 0 2px 0 rgb(11 15 26 / 0.04), 0 30px 60px -20px rgb(20 47 128 / 0.35);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-figtree), system-ui, sans-serif;
+}
+
+/* Grilla de puntos: textura de marca */
+.puntos {
+  background-image: radial-gradient(rgb(11 15 26 / 0.09) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+}
+.puntos-claros {
+  background-image: radial-gradient(rgb(255 255 255 / 0.16) 1.1px, transparent 1.3px);
+  background-size: 16px 16px;
+}
+.puntos-azules {
+  background-image: radial-gradient(rgb(47 107 255 / 0.16) 1px, transparent 1.2px);
+  background-size: 16px 16px;
+}
+
+.titulo {
+  font-family: var(--font-nunito), system-ui, sans-serif;
+  font-weight: 900;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+}
+
+@keyframes latido {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.8); }
+}
+.latido { animation: latido 1.6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .latido { animation: none; }
 }
