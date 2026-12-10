@@ -4,7 +4,7 @@
 // el trigger on_swipe de la base). Mañana (T5): se reemplaza el interior por
 // lecturas públicas + Supabase Realtime, sin tocar los componentes.
 
-import { useEffect, useState } from "react";
+import { createContext, createElement, useContext, useEffect, useState, type ReactNode } from "react";
 import {
   ROL_LABEL,
   eventosIniciales,
@@ -127,14 +127,11 @@ function paso(s: LiveState, i: number): LiveState {
   });
 }
 
-/**
- * Founders, matches y equipos en vivo. El primer render (servidor) ya trae
- * líneas y equipos, para que una captura estática se entienda.
- */
-export function useLiveFounders(): LiveState {
+function useSimulacion(activa: boolean): LiveState {
   const [estado, setEstado] = useState<LiveState>(inicial);
 
   useEffect(() => {
+    if (!activa) return;
     let i = 0;
     const id = setInterval(() => {
       if (i >= guion.length) {
@@ -146,7 +143,25 @@ export function useLiveFounders(): LiveState {
       setEstado((s) => paso(s, k));
     }, PASO_MS);
     return () => clearInterval(id);
-  }, []);
+  }, [activa]);
 
   return estado;
+}
+
+const LiveCtx = createContext<LiveState | null>(null);
+
+/** Una sola fuente de verdad para toda la portada (hero, contadores, ticker). */
+export function LiveFoundersProvider({ children }: { children: ReactNode }) {
+  const estado = useSimulacion(true);
+  return createElement(LiveCtx.Provider, { value: estado }, children);
+}
+
+/**
+ * Founders, matches y equipos en vivo. El primer render (servidor) ya trae
+ * líneas y equipos, para que una captura estática se entienda.
+ */
+export function useLiveFounders(): LiveState {
+  const ctx = useContext(LiveCtx);
+  const local = useSimulacion(ctx === null);
+  return ctx ?? local;
 }
