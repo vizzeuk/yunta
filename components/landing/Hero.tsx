@@ -23,8 +23,8 @@ export function Hero() {
           <Logo tono="claro" size={34} />
           <div className="flex items-center gap-3 text-[14px] font-medium text-white/85 sm:gap-6">
             <a href="#ficha" className="hidden hover:text-white md:block">{t.nav.como}</a>
+            <a href="#match" className="hidden hover:text-white md:block">{t.nav.equipos}</a>
             <a href="#feed" className="hidden hover:text-white md:block">{t.nav.feed}</a>
-            <a href="#base" className="hidden hover:text-white md:block">{t.nav.base}</a>
             <Idioma />
             <Link
               href="/empezar"

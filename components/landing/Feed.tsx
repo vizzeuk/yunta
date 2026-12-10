@@ -1,100 +1,101 @@
 "use client";
 
-import { ArrowUpRight, CalendarDays, Code2, Landmark, Megaphone, Newspaper, Rocket } from "lucide-react";
-import { HOY, feed, type FeedItem } from "@/lib/fixture";
+import { motion } from "motion/react";
+import { CalendarClock } from "lucide-react";
+import { HOY, feed } from "@/lib/fixture";
 import { useI18n } from "@/lib/i18n";
-
-const ICONO: Record<FeedItem["tipo"], typeof Rocket> = {
-  convocatoria: Megaphone,
-  fondo: Landmark,
-  evento: CalendarDays,
-  hackathon: Code2,
-  noticia: Newspaper,
-};
+import { LogoIcono } from "@/components/brand/Logo";
 
 function dias(fecha: string) {
   return Math.round((Date.parse(fecha) - Date.parse(HOY)) / 86_400_000);
 }
 
-function Cierre({ fecha }: { fecha: string | null }) {
-  const { t } = useI18n();
-  if (!fecha) return null;
-  const d = dias(fecha);
-  const [, m, dd] = fecha.split("-");
-  if (d < 14) {
-    return (
-      <span className="rounded-full bg-azul px-2.5 py-1 text-[12px] font-bold text-white">
-        {d <= 0 ? t.feed.hoy : t.feed.enDias(d)}
-      </span>
-    );
-  }
-  return (
-    <span className="rounded-full bg-gris-100 px-2.5 py-1 text-[12px] font-semibold text-gris-700">
-      {t.feed.el(Number(dd), Number(m) - 1)}
-    </span>
-  );
-}
+const EQUIPO: { l: string; c: string }[] = [
+  { l: "C", c: "bg-azul text-white" },
+  { l: "B", c: "bg-tinta text-white" },
+  { l: "F", c: "bg-azul-200 text-azul-800" },
+  { l: "V", c: "bg-white text-azul ring-2 ring-inset ring-azul" },
+];
+
+// Orden de los avisos: el que más importa primero (Corfo, cierra en 12 días).
+const ORDEN = ["i3", "i2", "i4", "i1"];
 
 export function Feed() {
   const { t } = useI18n();
-  const items = [...feed].sort((a, b) => dias(a.fecha_cierre ?? "2099-01-01") - dias(b.fecha_cierre ?? "2099-01-01"));
+  const items = ORDEN.map((id) => feed.find((f) => f.id === id)!).filter(Boolean);
+
   return (
     <section id="feed" className="mx-auto max-w-[1200px] px-5 py-20 sm:px-8 sm:py-28">
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+      <div className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:gap-16">
         <div>
-          <h2 className="titulo max-w-[640px] text-[40px] sm:text-[56px]">
-            {t.feed.t}
-          </h2>
-          <p className="mt-5 max-w-[520px] text-[17px] leading-relaxed text-gris-600 sm:text-[18px]">
-            {t.feed.p}
-          </p>
-        </div>
-        <ul className="flex flex-wrap gap-2 text-[13.5px] font-semibold">
-          {t.feed.filtros.map((f, i) => (
-            <li
-              key={f}
-              className={`rounded-full px-3.5 py-2 ${i === 0 ? "bg-tinta text-white" : "bg-white text-gris-700 ring-1 ring-gris-200"}`}
-            >
-              {f}
-            </li>
-          ))}
-        </ul>
-      </div>
-
-      <div className="mt-10 grid gap-4 md:grid-cols-2">
-        {items.map((it) => {
-          const Icon = ICONO[it.tipo];
-          const label = t.feed.tipo[it.tipo];
-          return (
-            <article
-              key={it.id}
-              className="group flex flex-col rounded-[26px] bg-white p-6 shadow-card ring-1 ring-black/5 transition hover:-translate-y-0.5"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <span className="flex items-center gap-2 text-[13px] font-semibold text-gris-600">
-                  <span className="grid size-8 place-items-center rounded-xl bg-azul-50 text-azul">
-                    <Icon className="size-4" strokeWidth={2.4} />
-                  </span>
-                  {label} · {it.organizacion}
+          <h2 className="titulo text-[40px] sm:text-[56px]">{t.feed.t}</h2>
+          <p className="mt-5 max-w-[470px] text-[17px] leading-relaxed text-gris-600 sm:text-[18px]">{t.feed.p}</p>
+          <div className="mt-8 flex items-center gap-3">
+            <div className="flex -space-x-2">
+              {EQUIPO.map((m) => (
+                <span
+                  key={m.l}
+                  className={`grid size-10 place-items-center rounded-full font-display text-[15px] font-black ring-[3px] ring-fondo ${m.c}`}
+                >
+                  {m.l}
                 </span>
-                <Cierre fecha={it.fecha_cierre} />
-              </div>
-              <h3 className="mt-4 font-display text-[23px] font-black leading-tight tracking-tight">{it.titulo}</h3>
-              <p className="mt-1.5 text-[15px] leading-snug text-gris-600">{it.resumen}</p>
-              <p className="mt-4 rounded-2xl bg-azul-50 px-4 py-3 text-[14.5px] leading-snug text-tinta ring-1 ring-azul/10">
-                <b className="font-bold text-azul-700">{t.feed.porQue}</b> {it.por_que}
-              </p>
-              <a
-                href={it.url}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-4 inline-flex items-center gap-1 self-start text-[13.5px] font-semibold text-azul hover:underline"
-              >
-                {t.feed.ver} <ArrowUpRight className="size-4" strokeWidth={2.4} />
-              </a>
-            </article>
-          );
-        })}
+              ))}
+            </div>
+            <div className="text-[14px] leading-tight">
+              <p className="font-semibold text-tinta">{t.feed.equipo}</p>
+              <p className="text-gris-600">{t.feed.recibieron}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* avisos que le llegan al equipo */}
+        <div className="puntos-azules relative rounded-[32px] bg-azul-50 p-3 ring-1 ring-azul/10 sm:p-5">
+          <ul className="space-y-3">
+            {items.map((it, i) => {
+              const d = it.fecha_cierre ? dias(it.fecha_cierre) : null;
+              const urgente = d !== null && d < 14;
+              const porQue = t.demo?.feed[it.id] ?? it.por_que;
+              return (
+                <motion.li
+                  key={it.id}
+                  initial={{ opacity: 0, y: -16, scale: 0.98 }}
+                  whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                  viewport={{ once: true, margin: "-80px" }}
+                  transition={{ delay: i * 0.12, type: "spring", stiffness: 200, damping: 22 }}
+                  className={`rounded-[22px] p-4 sm:p-5 ${
+                    i === 0 ? "bg-white shadow-float ring-1 ring-azul/25" : "bg-white/85 shadow-card ring-1 ring-black/5"
+                  }`}
+                >
+                  <div className="flex items-start gap-3.5">
+                    <LogoIcono size={40} className="shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2 text-[12px] text-gris-600">
+                        <span className="truncate">
+                          Yunta · {t.feed.para} {t.feed.equipo}
+                        </span>
+                        <span className="shrink-0">{t.feed.cuando[i]}</span>
+                      </div>
+                      <p className="mt-1 font-display text-[17px] font-extrabold leading-snug tracking-tight text-tinta sm:text-[18px]">
+                        {t.feed.aviso(it.titulo, it.organizacion && !it.titulo.includes(it.organizacion) ? it.organizacion : "")}
+                      </p>
+                      <p className="mt-1 text-[14px] leading-snug text-gris-600">{porQue}</p>
+                      {d !== null && (
+                        <p
+                          className={`mt-2.5 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-bold ${
+                            urgente ? "bg-azul text-white" : "bg-gris-100 text-gris-700"
+                          }`}
+                        >
+                          <CalendarClock className="size-3.5" strokeWidth={2.6} />
+                          {d <= 0 ? t.feed.hoy : t.feed.enDias(d)}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </motion.li>
+              );
+            })}
+          </ul>
+        </div>
       </div>
     </section>
   );

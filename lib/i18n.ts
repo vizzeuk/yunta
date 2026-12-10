@@ -10,11 +10,11 @@ export type Lang = "es" | "en";
 
 const es = {
   rol: { tecnico: "Tech", comercial: "Comercial", producto: "Producto", diseno: "Diseño" } as Record<Rol, string>,
-  nav: { como: "Cómo funciona", feed: "Feed", base: "La base", cta: "Crea tu ficha" },
+  nav: { como: "Cómo funciona", equipos: "Equipos", feed: "Avisos", cta: "Crea tu ficha" },
   hero: {
     t1: "La idea puede cambiar.",
     t2: "Tu yunta, no.",
-    sub: "Cuéntanos quién eres en 60 segundos. La IA arma tu ficha de founder, te muestra con quién podrías construir y, si el sí es mutuo, se libera el contacto. Equipos de 2 a 5.",
+    sub: "Responde unas preguntas y la IA arma tu ficha de founder en 30 segundos. Desliza, y si los dos dicen que sí, se libera el contacto. Equipos de 2 a 5.",
     cta2: "Ver cómo es un match",
     nota: "Sin registro · Solo se muestra tu primer nombre y tu rol",
   },
@@ -36,8 +36,8 @@ const es = {
     y: " y ",
   },
   ficha: {
-    t: "Tu ficha de founder, en 60 segundos.",
-    p: "Siete preguntas de un toque y una frase. La IA lee cómo trabajas y lo dice con respeto, incluso dónde podrías chocar con otros.",
+    t: "Tu ficha de founder, construida con IA en 30 segundos.",
+    p: "Respondes unas preguntas de un toque y la IA arma quién eres: superpoderes, estilo, lo que buscas y dónde podrías chocar.",
     pregunta: "Pregunta 5 de 7",
     como: "¿Cómo trabajas?",
     ops: ["Lanzar rápido", "Planificar", "Depende"],
@@ -49,8 +49,8 @@ const es = {
     lectura: "lectura de la IA",
   },
   mazo: {
-    t: "Desliza. La IA te dice por qué sí y dónde van a chocar.",
-    p: "Ves founders que buscan lo que tú tienes y tienen lo que te falta. A la derecha si te interesa, a la izquierda si no. Nadie sabe a quién le diste like.",
+    t: "Si los dos dicen que sí, se libera el contacto.",
+    p: "Desliza founders que tienen lo que te falta. La IA te dice por qué podrían construir juntos y dónde van a chocar. Nadie ve tus likes.",
     puntos: [
       ["Filtrado por el perfil que buscas", "Si te falta alguien comercial, ves primero a quien vende."],
       ["Lo bueno y lo difícil", "Cada tarjeta dice por qué calzan y en qué no se van a poner de acuerdo."],
@@ -62,11 +62,11 @@ const es = {
     like: "Me interesa",
     pass: "Paso",
     matchT: "¡Match con Benjamín!",
-    matchP: "Los dos dijeron que sí. Se liberó su contacto.",
+    matchP: "Los dos dijeron que sí. Su contacto ya es tuyo:",
   },
   equipo: {
-    t: "Match, contacto y equipo. En ese orden.",
-    p: "Si el sí es mutuo, se libera el contacto y nace un equipo. Cada match nuevo lo hace crecer, hasta 5.",
+    t: "De 2 a 5: arma tu equipo.",
+    p: "Tu primer match crea el equipo. Cada match nuevo lo hace crecer, hasta 5, y siempre sabes qué perfil falta.",
     k1: "01 · match mutuo",
     h1: "Catalina y Benjamín",
     p1: "Los dos dijeron que sí. Ninguno vio el like del otro antes.",
@@ -80,8 +80,13 @@ const es = {
     p3: "Tech, Comercial, Producto y Diseño. Queda un cupo.",
   },
   feed: {
-    t: "Convocatorias, fondos y hackatones que calzan contigo.",
-    p: "Cada ítem dice por qué te sirve, según tu ficha y tu equipo. Lo que cierra en menos de 14 días va arriba.",
+    t: "No te pierdas ninguna convocatoria con tu equipo.",
+    p: "Cuando un fondo, una aceleradora o una hackathon calza con tu equipo, les llega un aviso a todos, con por qué les sirve y cuándo cierra.",
+    aviso: (titulo: string, org: string) => `${titulo}${org ? ` (${org})` : ""} calza con tu equipo`,
+    para: "Para",
+    equipo: "Equipo de Catalina y Benjamín",
+    cuando: ["ahora", "hace 2 h", "ayer", "hace 2 días"],
+    recibieron: "Les llegó a los 4",
     filtros: ["Todo", "Convocatorias", "Fondos", "Eventos", "Hackatones"],
     tipo: { convocatoria: "Convocatoria", fondo: "Fondo", evento: "Evento", hackathon: "Hackathon", noticia: "Noticia" },
     hoy: "Cierra hoy",
@@ -108,7 +113,7 @@ const es = {
   },
   cierre: {
     t: "Tu yunta puede estar a un swipe.",
-    p: "60 segundos, sin registro. Solo se muestra tu primer nombre y tu rol.",
+    p: "30 segundos, sin registro. Solo se muestra tu primer nombre y tu rol.",
     hecho: "Hecho en Santiago en 90 minutos, para el Supabase Builder Day · 10 dic 2026",
     codigo: "Código en GitHub",
   },
@@ -117,6 +122,7 @@ const es = {
     ficha: { resumen: string; superpoderes: string[]; estilo: string; busca: string; alertas: string[]; frase: string };
     frases: Record<string, string>;
     insights: Record<string, { por_que: string; choque: string }>;
+    feed: Record<string, string>;
   },
 };
 
@@ -124,11 +130,11 @@ type Dict = typeof es;
 
 const en: Dict = {
   rol: { tecnico: "Tech", comercial: "Business", producto: "Product", diseno: "Design" },
-  nav: { como: "How it works", feed: "Feed", base: "The database", cta: "Create your card" },
+  nav: { como: "How it works", equipos: "Teams", feed: "Alerts", cta: "Create your card" },
   hero: {
     t1: "The idea can change.",
     t2: "Your yunta won’t.",
-    sub: "Tell us who you are in 60 seconds. AI builds your founder card, shows you who you could build with and, when the yes is mutual, unlocks the contact. Teams of 2 to 5.",
+    sub: "Answer a few questions and AI builds your founder card in 30 seconds. Swipe, and if you both say yes, the contact unlocks. Teams of 2 to 5.",
     cta2: "See how a match works",
     nota: "No sign-up · Only your first name and role are shown",
   },
@@ -150,8 +156,8 @@ const en: Dict = {
     y: " & ",
   },
   ficha: {
-    t: "Your founder card, in 60 seconds.",
-    p: "Seven one-tap questions and one sentence. AI reads how you work and says it respectfully, even where you might clash with others.",
+    t: "Your founder card, built by AI in 30 seconds.",
+    p: "Answer a few one-tap questions and AI figures out who you are: superpowers, style, what you’re after and where you might clash.",
     pregunta: "Question 5 of 7",
     como: "How do you work?",
     ops: ["Ship fast", "Plan ahead", "It depends"],
@@ -163,8 +169,8 @@ const en: Dict = {
     lectura: "AI’s read",
   },
   mazo: {
-    t: "Swipe. AI tells you why it works and where you’ll clash.",
-    p: "You see founders who look for what you have and have what you’re missing. Right if you’re interested, left if not. Nobody knows who you liked.",
+    t: "If you both say yes, the contact unlocks.",
+    p: "Swipe through founders who have what you’re missing. AI tells you why you could build together and where you’ll clash. Nobody sees your likes.",
     puntos: [
       ["Filtered by who you need", "Missing a business person? You see the sellers first."],
       ["The good and the hard", "Every card says why you fit and what you won’t agree on."],
@@ -176,11 +182,11 @@ const en: Dict = {
     like: "Interested",
     pass: "Pass",
     matchT: "It’s a match with Benjamín!",
-    matchP: "You both said yes. Contact unlocked.",
+    matchP: "You both said yes. Their contact is yours:",
   },
   equipo: {
-    t: "Match, contact, team. In that order.",
-    p: "When the yes is mutual, the contact unlocks and a team is born. Every new match grows it, up to 5.",
+    t: "From 2 to 5: build your team.",
+    p: "Your first match starts the team. Every new match grows it, up to 5, and you always know which role is missing.",
     k1: "01 · mutual match",
     h1: "Catalina & Benjamín",
     p1: "Both said yes. Neither saw the other’s like first.",
@@ -194,8 +200,13 @@ const en: Dict = {
     p3: "Tech, Business, Product and Design. One spot left.",
   },
   feed: {
-    t: "Calls, grants and hackathons that fit you.",
-    p: "Every item says why it’s useful to you, based on your card and your team. Anything closing in under 14 days goes first.",
+    t: "Never miss a call with your team.",
+    p: "When a grant, an accelerator or a hackathon fits your team, everyone gets an alert with why it’s useful and when it closes.",
+    aviso: (titulo, org) => `${titulo}${org ? ` (${org})` : ""} fits your team`,
+    para: "To",
+    equipo: "Catalina & Benjamín’s team",
+    cuando: ["now", "2 h ago", "yesterday", "2 days ago"],
+    recibieron: "Sent to all 4",
     filtros: ["All", "Calls", "Grants", "Events", "Hackathons"],
     tipo: { convocatoria: "Call", fondo: "Grant", evento: "Event", hackathon: "Hackathon", noticia: "News" },
     hoy: "Closes today",
@@ -221,7 +232,7 @@ const en: Dict = {
   },
   cierre: {
     t: "Your yunta could be one swipe away.",
-    p: "60 seconds, no sign-up. Only your first name and role are shown.",
+    p: "30 seconds, no sign-up. Only your first name and role are shown.",
     hecho: "Made in Santiago in 90 minutes for Supabase Builder Day · Dec 10, 2026",
     codigo: "Code on GitHub",
   },
@@ -237,6 +248,12 @@ const en: Dict = {
         "With a heavy planner, define together what ‘done’ means.",
       ],
       frase: "I want to build AI for clinics and I need someone who knows how to sell.",
+    },
+    feed: {
+      i1: "There are 3 of you already: the fastest way to test whether you work well together.",
+      i2: "They want a team with technical and business profiles: Catalina and Benjamín fit exactly.",
+      i3: "Your clinics pilot is exactly what it funds: validating with real customers.",
+      i4: "Doctors and clinic buyers attend: your first 10 interviews, in one night.",
     },
     frases: {
       f02: "I sold software to SMBs for five years. Looking for someone to build it with me.",

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { Check, Heart, TriangleAlert, X } from "lucide-react";
+import { Check, Heart, LockOpen, TriangleAlert, X } from "lucide-react";
 import { mazo, profiles, type Profile } from "@/lib/fixture";
 import { useI18n } from "@/lib/i18n";
 import { Nudo } from "@/components/brand/Logo";
@@ -62,7 +62,7 @@ export function Mazo() {
                 initial={{ scale: 0.9, y: 36, opacity: 0 }}
                 animate={{
                   scale: 1 - pos * 0.05,
-                  y: pos * 18,
+                  y: pos * 26,
                   opacity: 1,
                   rotate: arriba && decision ? (decision === "like" ? 4 : -4) : 0,
                   x: arriba && decision ? (decision === "like" ? 18 : -18) : 0,
@@ -75,7 +75,7 @@ export function Mazo() {
                 }}
                 transition={{ type: "spring", stiffness: 220, damping: 26 }}
                 style={{ zIndex: 10 - pos }}
-                className="absolute inset-x-0 top-0 rounded-[28px] bg-white p-6 shadow-float ring-1 ring-black/5"
+                className="absolute inset-x-0 top-0 flex h-[470px] flex-col rounded-[28px] bg-white p-6 shadow-float ring-1 ring-black/5 sm:h-[480px]"
               >
                 <header className="flex items-center gap-3.5">
                   <span className={`grid size-14 place-items-center rounded-2xl font-display text-[24px] font-black ${AVATAR[p.rol]}`}>
@@ -105,7 +105,7 @@ export function Mazo() {
                   </div>
                 </div>
 
-                <footer className="mt-5 flex items-center justify-center gap-5">
+                <footer className="mt-auto flex items-center justify-center gap-5 pt-4">
                   <span
                     className={`grid size-14 place-items-center rounded-full ring-1 transition ${
                       arriba && decision === "pass" ? "bg-tinta text-white ring-tinta" : "bg-white text-gris-600 ring-gris-300"
@@ -151,9 +151,18 @@ export function Mazo() {
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/15">
               <Nudo size={28} />
             </span>
-            <div className="text-[14px] leading-snug">
+            <div className="min-w-0 flex-1 text-[14px] leading-snug">
               <p className="font-bold">{t.mazo.matchT}</p>
               <p className="text-white/85">{t.mazo.matchP}</p>
+              <motion.p
+                initial={{ filter: "blur(6px)", opacity: 0.4 }}
+                animate={{ filter: "blur(0px)", opacity: 1 }}
+                transition={{ delay: 0.5, duration: 0.7 }}
+                className="mt-2 flex items-center gap-2 rounded-lg bg-white px-2.5 py-1.5 font-mono text-[12.5px] text-azul-700"
+              >
+                <LockOpen className="size-3.5 shrink-0" strokeWidth={2.6} />
+                <span className="truncate">linkedin.com/in/benjamin</span>
+              </motion.p>
             </div>
           </motion.div>
         )}
