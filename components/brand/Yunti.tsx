@@ -1,46 +1,41 @@
 "use client";
 
-// Yunti, la mascota de Yunta: el ícono de la app (cuadrado azul redondeado) cobra vida
-// y sus ojos son los dos anillos entrelazados del logo. Opciones descartadas en ./mascota-opciones.
-import { OpcionC } from "./mascota-opciones/OpcionC";
+// Yunti, la mascota de Yunta. Hay cuatro opciones en ./mascota-v2 (Uno buey, Dos pajarita,
+// Tres cursor, Cuatro chinchilla); para cambiar de mascota en toda la app, edita MASCOTA_ACTIVA.
+// La ronda anterior (descartada) sigue en ./mascota-opciones.
+import type { ComponentType } from "react";
+import { Uno, EquipoUno } from "./mascota-v2/Uno";
+import { Dos, EquipoDos } from "./mascota-v2/Dos";
+import { Tres, EquipoTres } from "./mascota-v2/Tres";
+import { Cuatro, EquipoCuatro } from "./mascota-v2/Cuatro";
+import type { PropsEquipo, PropsMascota } from "./mascota-v2/comun";
 import type { Pose, Tono } from "./mascota-opciones/comun";
+
+const MASCOTAS: Record<string, { Personaje: ComponentType<PropsMascota>; Equipo: ComponentType<PropsEquipo> }> = {
+  uno: { Personaje: Uno, Equipo: EquipoUno },
+  dos: { Personaje: Dos, Equipo: EquipoDos },
+  tres: { Personaje: Tres, Equipo: EquipoTres },
+  cuatro: { Personaje: Cuatro, Equipo: EquipoCuatro },
+};
+
+export const MASCOTA_ACTIVA: "uno" | "dos" | "tres" | "cuatro" = "uno";
 
 export type YuntiPose = Pose;
 export type YuntiTono = Tono;
 
-export function Yunti({
-  pose = "saluda",
-  tono = "azul",
-  size = 200,
-  className,
-  title,
-}: {
+export function Yunti(props: {
   pose?: YuntiPose;
   tono?: YuntiTono;
   size?: number;
   className?: string;
   title?: string;
 }) {
-  return <OpcionC pose={pose} tono={tono} size={size} className={className} title={title} />;
+  const { Personaje } = MASCOTAS[MASCOTA_ACTIVA];
+  return <Personaje {...props} />;
 }
 
-/** Equipo: varios Yunti tomados de la mano. */
-export function YuntisDeLaMano({
-  tonos,
-  size = 96,
-  className,
-}: {
-  tonos: YuntiTono[];
-  size?: number;
-  className?: string;
-}) {
-  return (
-    <div className={`flex items-end ${className ?? ""}`} aria-label={`Equipo de ${tonos.length} Yuntis tomados de la mano`}>
-      {tonos.map((t, i) => (
-        <div key={i} style={{ marginLeft: i === 0 ? 0 : -size * 0.1 }}>
-          <Yunti pose="mano" tono={t} size={size} />
-        </div>
-      ))}
-    </div>
-  );
+/** Equipo: varios Yunti juntos (la forma depende de la mascota activa). */
+export function YuntisDeLaMano({ tonos, size = 96, className }: { tonos: YuntiTono[]; size?: number; className?: string }) {
+  const { Equipo } = MASCOTAS[MASCOTA_ACTIVA];
+  return <Equipo tonos={tonos} size={size} className={className} />;
 }
