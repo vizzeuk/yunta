@@ -18,7 +18,7 @@ const MASCOTAS: Record<string, { Personaje: ComponentType<PropsMascota>; Equipo:
   cuatro: { Personaje: Cuatro, Equipo: EquipoCuatro },
 };
 
-export const MASCOTA_ACTIVA: "uno" | "dos" | "tres" | "cuatro" = "uno";
+export const MASCOTA_ACTIVA: "uno" | "dos" | "tres" | "cuatro" = "dos";
 
 export type YuntiPose = Pose;
 export type YuntiTono = Tono;
