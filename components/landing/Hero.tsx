@@ -16,7 +16,7 @@ import { useI18n } from "@/lib/i18n";
 export type HeroVariante = "constelacion" | "a" | "b" | "c" | "d";
 
 /** Qué muestra la derecha del hero. Las cuatro opciones se ven juntas en /hero-opciones. */
-export const HERO_VARIANTE: HeroVariante = "a";
+export const HERO_VARIANTE: HeroVariante = "c";
 
 // `mascota`: el hero pone la pajarita junto al componente (C la trae dentro).
 const VISUAL: Record<HeroVariante, { Componente: ComponentType; mascota: boolean }> = {
