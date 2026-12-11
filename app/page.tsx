@@ -1,4 +1,5 @@
 import { Hero } from "@/components/landing/Hero";
+import { DemoTelefono } from "@/components/landing/DemoTelefono";
 import { Ficha } from "@/components/landing/Ficha";
 import { Descubrir } from "@/components/landing/Descubrir";
 import { Equipo } from "@/components/landing/Equipo";
@@ -13,6 +14,7 @@ export default function Home() {
       <I18nProvider>
       <LiveFoundersProvider>
         <Hero />
+        <DemoTelefono />
         <Ficha />
         <Descubrir />
         <div className="h-20 sm:h-28" />
